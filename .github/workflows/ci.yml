@@ -25,9 +25,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Type check
+        run: npm run typecheck
       - name: Create throwaway test database
         run: docker exec "${{ job.services.postgres.id }}" createdb -U postgres test_bcr
-      - name: Run test suite
+      - name: Build and run test suite
         env:
           TEST_DATABASE_URL: postgres://postgres:test-ci-password@localhost:5432/test_bcr
         run: npm test

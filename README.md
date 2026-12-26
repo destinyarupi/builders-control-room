@@ -1,12 +1,13 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/banner-dark.png">
-    <img src="docs/screenshots/banner-light.png" alt="Builder's Control Room: one plain Node and Postgres dashboard for your work, tools, expiring keys, and MCP AI apps" width="100%">
+    <img src="docs/screenshots/banner-light.png" alt="Builder's Control Room: one TypeScript, Node, and Postgres dashboard for your work, tools, expiring keys, and MCP AI apps" width="100%">
   </picture>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-22c55e?style=flat-square"></a>
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Node 20+" src="https://img.shields.io/badge/Node-20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white">
   <img alt="Postgres 17" src="https://img.shields.io/badge/Postgres-17-4169E1?style=flat-square&logo=postgresql&logoColor=white">
   <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white">
@@ -34,7 +35,7 @@
 
 I built this because my own work was spread across ten tabs. Client leads lived in one sheet, job applications in another, tool renewals sat buried in old emails, and API keys expired quietly until an automation stopped working. Every time I opened an AI tool, I had to explain what I was building from scratch.
 
-Builder's Control Room puts all of it in one self-hosted Node and Postgres app. One runtime dependency (`pg`), no frontend build step, and a built-in MCP server so your AI apps work from the same lists you do, while your third-party API keys stay out of the dashboard.
+Builder's Control Room puts all of it in one self-hosted TypeScript, Node, and Postgres app. One runtime dependency (`pg`), no web framework, and a built-in MCP server so your AI apps work from the same lists you do, while your third-party API keys stay out of the dashboard.
 
 > **Treat this repo as a starting point.** Everything in it is meant to be changed. Rebrand it in one JSON file, connect your own MCP apps and n8n workflows, add or remove lists and pages, or build your own AI automations on top of `/mcp` and `/api/ingest/*`. Jump to [Make it yours](#make-it-yours) for the exact files to edit.
 
@@ -82,6 +83,7 @@ Every screenshot below uses clearly tagged, made-up sample data loaded with `npm
 ## 🧰 Works with
 
 <p>
+  <img src="docs/logos/typescript.svg" alt="TypeScript" title="TypeScript (strict)" height="36">&nbsp;
   <img src="docs/logos/nodedotjs.svg" alt="Node.js" title="Node.js 20+" height="36">&nbsp;
   <img src="docs/logos/postgresql.svg" alt="PostgreSQL" title="PostgreSQL 17" height="36">&nbsp;
   <img src="docs/logos/docker.svg" alt="Docker" title="Docker Compose" height="36">&nbsp;
@@ -94,7 +96,7 @@ Every screenshot below uses clearly tagged, made-up sample data loaded with `npm
   <img src="docs/logos/supabase.svg" alt="Supabase" title="Supabase" height="36">
 </p>
 
-Runs on **Node 20+**, **Postgres 17**, and **Docker Compose**. Ships with a built-in **MCP** server over OAuth 2.1 for **Claude**, **Claude Code**, **Antigravity**, and local MCP clients. Wire optional **GitHub**, **Gmail**, **Supabase**, or custom HTTP branches through your own **n8n** workflow.
+Runs on **TypeScript**, **Node 20+**, **Postgres 17**, and **Docker Compose**. Ships with a built-in **MCP** server over OAuth 2.1 for **Claude**, **Claude Code**, **Antigravity**, and local MCP clients. Wire optional **GitHub**, **Gmail**, **Supabase**, or custom HTTP branches through your own **n8n** workflow.
 
 <a name="quick-start"></a>
 
@@ -154,7 +156,7 @@ docker compose exec dashboard npm run sample:clear
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/diagram-dark.svg">
-    <img src="docs/diagram-light.svg" alt="Architecture diagram: Your browser connects with a cookie and MCP AI apps connect with OAuth 2.1 to Builder's Control Room (plain Node.js), which stores data in Postgres 17 and forwards optional outside service calls through your own n8n webhook" width="100%">
+    <img src="docs/diagram-light.svg" alt="Architecture diagram: Your browser connects with a cookie and MCP AI apps connect with OAuth 2.1 to Builder's Control Room (TypeScript &amp; Node.js), which stores data in Postgres 17 and forwards optional outside service calls through your own n8n webhook" width="100%">
   </picture>
 </p>
 
@@ -171,10 +173,10 @@ This repo is built to be reshaped around your own work. Here is what you can cha
 | --- | --- | --- |
 | Name, logo, colour, currency, time zone | **Setting only** | [`settings.json`](settings.json) (and `public/` for a local logo file) |
 | Connect another AI app through MCP | **Setting only** (local clients work automatically) | [`settings.json`](settings.json) (`oauthCallbacks`) |
-| Connect another service through n8n | **Setting only** for `custom`; **small code edit** for a named service | [`n8n/connections-workflow.json`](n8n/connections-workflow.json), `.env`, and [`src/connections.js`](src/connections.js) |
-| Add a new MCP tool | **Code** | [`src/mcp.js`](src/mcp.js), [`test/dashboard.test.js`](test/dashboard.test.js) |
-| Add a new list or page | **Code** | `migrations/`, [`src/records.js`](src/records.js), [`public/app.js`](public/app.js), [`public/app.html`](public/app.html), [`test/dashboard.test.js`](test/dashboard.test.js) |
-| Put your own AI tools &amp; automations on top | **Setting + your own scripts/workflows** (or **code** for new routes) | `.env` (`INGEST_KEY`), `/mcp`, `/api/ingest/*`, and [`src/server.js`](src/server.js) for custom routes |
+| Connect another service through n8n | **Setting only** for `custom`; **small code edit** for a named service | [`n8n/connections-workflow.json`](n8n/connections-workflow.json), `.env`, and [`src/connections.ts`](src/connections.ts) |
+| Add a new MCP tool | **Code** | [`src/mcp.ts`](src/mcp.ts), [`test/dashboard.test.ts`](test/dashboard.test.ts) |
+| Add a new list or page | **Code** | `migrations/`, [`src/records.ts`](src/records.ts), [`public/app.ts`](public/app.ts), [`public/app.html`](public/app.html), [`test/dashboard.test.ts`](test/dashboard.test.ts) |
+| Put your own AI tools &amp; automations on top | **Setting + your own scripts/workflows** (or **code** for new routes) | `.env` (`INGEST_KEY`), `/mcp`, `/api/ingest/*`, and [`src/server.ts`](src/server.ts) for custom routes |
 
 ### 1. Name, logo, colour, currency, and time zone *(Setting only)*
 
@@ -212,7 +214,7 @@ docker compose up -d --build
 
 ### 2. Connect another AI app through MCP *(Setting only)*
 
-- **Local MCP clients** (such as Claude Code or desktop clients using `http://localhost:<port>/callback` or `http://127.0.0.1:<port>/callback`) are already allowed in `callbackApp` in [`src/oauth.js`](src/oauth.js) with no configuration change.
+- **Local MCP clients** (such as Claude Code or desktop clients using `http://localhost:<port>/callback` or `http://127.0.0.1:<port>/callback`) are already allowed in `callbackApp` in [`src/oauth.ts`](src/oauth.ts) with no configuration change.
 - **Remote web AI apps** need their exact HTTPS OAuth redirect URL added under `oauthCallbacks` in [`settings.json`](settings.json):
 
 ```json
@@ -230,42 +232,42 @@ Rebuild and restart (`docker compose up -d --build`), connect the app to `<PUBLI
 
 The dashboard never holds third-party keys. Every call to `service_read`, `service_write`, or `service_delete` sends `{ route: "<service>_read" | "<service>_write", method, path, body }` to `CONNECTIONS_URL` with header `X-Connections-Key`.
 
-- **Without touching dashboard code:** [`src/connections.js`](src/connections.js) already includes a `custom` service (`check: '/health'`). In your imported [`n8n/connections-workflow.json`](n8n/connections-workflow.json) workflow, add `custom_read` and `custom_write` rules to the **Switch** node, attach your HTTP Request nodes and n8n credentials, and call `service_read` / `service_write` with `service: "custom"`.
+- **Without touching dashboard code:** [`src/connections.ts`](src/connections.ts) already includes a `custom` service (`check: '/health'`). In your imported [`n8n/connections-workflow.json`](n8n/connections-workflow.json) workflow, add `custom_read` and `custom_write` rules to the **Switch** node, attach your HTTP Request nodes and n8n credentials, and call `service_read` / `service_write` with `service: "custom"`.
 - **With its own service name** (for example `linear`):
   1. Add `linear_read` and `linear_write` rules and HTTP Request nodes to [`n8n/connections-workflow.json`](n8n/connections-workflow.json) (and your live n8n workflow). Keep all credentials inside n8n only.
-  2. Add one entry to `SERVICES` in [`src/connections.js`](src/connections.js):
+  2. Add one entry to `SERVICES` in [`src/connections.ts`](src/connections.ts):
 
-```js
+```ts
 linear: { name: 'Linear', check: '/graphql', hint: 'Linear API paths.' },
 ```
 
   3. Keep every write routed through `connections.write(...)` so the **Allow changes and deletes in outside services** switch still blocks writes and deletes until you turn it on in the browser.
-  4. Add a read/write test in [`test/dashboard.test.js`](test/dashboard.test.js) and rebuild with `docker compose up -d --build`.
+  4. Add a read/write test in [`test/dashboard.test.ts`](test/dashboard.test.ts), run `npm run typecheck`, and rebuild with `docker compose up -d --build`.
 
 ### 4. Add a new MCP tool *(Code)*
 
-If you only want AI apps to read and edit a new list, adding that list in [`src/records.js`](src/records.js) wires `list_records`, `add_record`, `update_record`, and `delete_record` automatically with no edits to [`src/mcp.js`](src/mcp.js).
+If you only want AI apps to read and edit a new list, adding that list in [`src/records.ts`](src/records.ts) wires `list_records`, `add_record`, `update_record`, and `delete_record` automatically with no edits to [`src/mcp.ts`](src/mcp.ts).
 
-To add a custom tool, add one entry to `TOOLS` in [`src/mcp.js`](src/mcp.js):
+To add a custom tool, add one entry to `TOOLS` in [`src/mcp.ts`](src/mcp.ts):
 
-```js
+```ts
 list_open_tasks: {
   title: 'Open tasks',
   hints: READ,
   input: object({}),
   description: 'Returns tasks that are not done or dropped.',
-  run: async () => (await records.list('task')).filter((t) => !['done', 'dropped'].includes(t.status)),
+  run: async () => (await records.list('task')).filter((t) => !['done', 'dropped'].includes(String(t.status))),
 },
 ```
 
-Every allowed input must be declared in `input: object(...)` (unknown inputs are rejected with HTTP 400). Add a test in [`test/dashboard.test.js`](test/dashboard.test.js), run `npm test`, and rebuild with `docker compose up -d --build`.
+Every allowed input must be declared in `input: object(...)` (unknown inputs are rejected with HTTP 400). Add a test in [`test/dashboard.test.ts`](test/dashboard.test.ts), run `npm run typecheck` and `npm test`, and rebuild with `docker compose up -d --build`.
 
 ### 5. Add a new list or page *(Code)*
 
 1. **Database table (`migrations/`):** create a new numbered SQL file (for example `migrations/002_notes.sql`) that creates the table with `is_sample boolean NOT NULL DEFAULT false`, runs `ALTER TABLE ... ENABLE ROW LEVEL SECURITY;`, and updates the `activity` table's `entity` `CHECK` constraint so changes appear in Recent changes.
-2. **API and MCP (`src/records.js`):** add the schema definition to `TYPES` and the list name to `COLLECTIONS`. That automatically adds `GET/POST /api/<list>`, `PATCH/DELETE /api/<list>/:id`, and MCP list tool support.
-3. **Browser UI (`public/app.js` and `public/app.html`):** add the list columns and editor fields to `LISTS` and a route entry to `PAGES` in [`public/app.js`](public/app.js), then add `<a href="#yourlist">Your list</a>` to the `<nav>` in [`public/app.html`](public/app.html). For a custom non-list page, write a render function in [`public/app.js`](public/app.js) and wire it into `PAGES` and `public/app.html`.
-4. **Tests (`test/dashboard.test.js`):** test unauthenticated rejection, CRUD, and bad input, run `npm test`, and rebuild with `docker compose up -d --build`.
+2. **API and MCP (`src/records.ts`):** add the schema definition to `TYPES` and the list name to `COLLECTIONS`. That automatically adds `GET/POST /api/<list>`, `PATCH/DELETE /api/<list>/:id`, and MCP list tool support.
+3. **Browser UI (`public/app.ts` and `public/app.html`):** add the list columns and editor fields to `LISTS` and a route entry to `PAGES` in [`public/app.ts`](public/app.ts), then add `<a href="#yourlist">Your list</a>` to the `<nav>` in [`public/app.html`](public/app.html). For a custom non-list page, write a render function in [`public/app.ts`](public/app.ts) and wire it into `PAGES` and `public/app.html`.
+4. **Tests (`test/dashboard.test.ts`):** test unauthenticated rejection, CRUD, and bad input, run `npm run typecheck` and `npm test`, and rebuild with `docker compose up -d --build`.
 
 ### 6. Put your own AI tools and automations on top of it *(Setting + your own scripts/workflows, or code for custom routes)*
 
@@ -273,10 +275,10 @@ To be clear about what is in the box: Builder's Control Room does **not** ship w
 
 - **Interactive AI apps and agents via `/mcp` (Setting only):** connect Claude, Claude Code, Antigravity, or any OAuth 2.1 MCP client to `<PUBLIC_URL>/mcp` to read overview data, update lists, upload or view gallery files, and call your n8n services.
 - **Scheduled automations and webhooks via `/api/ingest/*` (Setting only):** set `INGEST_KEY` (32+ random characters) in `.env`, then call these routes with `Authorization: Bearer <INGEST_KEY>` from n8n, cron, or your own scripts:
-  - `GET /api/ingest/today` ([`src/personal.js`](src/personal.js)): returns upcoming renewals, expiring tool keys, due leads/jobs/outreach, and open tasks.
-  - `POST /api/ingest/reminded` ([`src/personal.js`](src/personal.js)): records sent reminder keys so morning digests never repeat.
-  - `POST /api/ingest/leads` ([`src/ingest.js`](src/ingest.js)): ingests website contact forms or lead batches (up to 500 per request) deduplicated by `ref`.
-- **Custom endpoints or in-process jobs (Code):** if you want new webhook endpoints, background jobs, or an AI runner inside the dashboard itself, add a handler module in `src/` and wire its route into `ingestRoute` or `api` in [`src/server.js`](src/server.js).
+  - `GET /api/ingest/today` ([`src/personal.ts`](src/personal.ts)): returns upcoming renewals, expiring tool keys, due leads/jobs/outreach, and open tasks.
+  - `POST /api/ingest/reminded` ([`src/personal.ts`](src/personal.ts)): records sent reminder keys so morning digests never repeat.
+  - `POST /api/ingest/leads` ([`src/ingest.ts`](src/ingest.ts)): ingests website contact forms or lead batches (up to 500 per request) deduplicated by `ref`.
+- **Custom endpoints or in-process jobs (Code):** if you want new webhook endpoints, background jobs, or an AI runner inside the dashboard itself, add a handler module in `src/` and wire its route into `ingestRoute` or `api` in [`src/server.ts`](src/server.ts).
 
 <a name="more-docs"></a>
 
@@ -355,6 +357,7 @@ You need Node 20 or newer and a Postgres 15+ database.
 
 ```bash
 npm install
+npm run build
 DATABASE_URL="postgres://user:password@localhost:5432/control_room" \
 DASHBOARD_PASSWORD="replace-with-12-plus-char-password" \
 SESSION_SECRET="replace-with-32-plus-char-random-secret" \
@@ -388,13 +391,14 @@ Migrations in `migrations/` run automatically on startup. To load or clear sampl
 
 <br>
 
-Tests use Node's built-in test runner and require `TEST_DATABASE_URL` pointing at an empty throwaway Postgres database (the test suite drops and recreates the `public` schema):
+Tests use Node's built-in test runner (`npm test` compiles TypeScript first) and require `TEST_DATABASE_URL` pointing at an empty throwaway Postgres database (the test suite drops and recreates the `public` schema):
 
 ```bash
+npm run typecheck
 TEST_DATABASE_URL="postgres://postgres:password@localhost:5432/test_bcr" npm test
 ```
 
-GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs both the test suite against Postgres 17 and a clean-room Docker Compose check that follows the Quick start steps above.
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `npm run typecheck`, the test suite against Postgres 17, and a clean-room Docker Compose check that follows the Quick start steps above.
 
 </details>
 
