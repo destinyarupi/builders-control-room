@@ -1,17 +1,17 @@
-'use strict';
-
 // Gallery file storage: chunked uploads, magic-byte MIME detection, range streaming,
 // 7-day soft delete bin, and signed 1-hour links for MCP clients.
-const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
-const { pipeline } = require('stream/promises');
-const { Transform } = require('stream');
-const config = require('./config');
-const db = require('./db');
-const auth = require('./auth');
-const records = require('./records');
-const { HttpError, sendJson } = require('./http');
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'http';
+import { pipeline } from 'stream/promises';
+import { Transform } from 'stream';
+import config from './config';
+import * as db from './db';
+import * as auth from './auth';
+import * as records from './records';
+import type { RecordRow } from './records';
+import { HttpError, isHttpError, sendJson } from './http';
 
 const MAX_FILE = 500 * 1024 * 1024;
 const MAX_THUMB = 1024 * 1024;
@@ -20,13 +20,33 @@ const UPLOAD_MS = 60 * 60 * 1000;
 const LINK_MS = 60 * 60 * 1000;
 const KEEP_DAYS = 7;
 
-const galleryDir = () => path.join(config.dataDir, 'gallery');
-const filePath = (id) => path.join(galleryDir(), String(Number(id)));
-const thumbPath = (id) => filePath(id) + '.thumb';
+export interface GalleryRow extends RecordRow {
+  title: string;
+  origin: string;
+  use_for: string | null;
+  status: string;
+  notes: string | null;
+  mime: string;
+  bytes: number;
+  has_thumb: boolean;
+  deleted_at: string | Date | null;
+}
 
-function typeOf(head) {
+interface PendingUpload {
+  size: number;
+  fields: Record<string, unknown>;
+  done: number;
+  busy: boolean;
+  until: number;
+}
+
+export const galleryDir = (): string => path.join(config.dataDir, 'gallery');
+export const filePath = (id: number | string): string => path.join(galleryDir(), String(Number(id)));
+export const thumbPath = (id: number | string): string => filePath(id) + '.thumb';
+
+function typeOf(head: Buffer): string | null {
   if (head.length < 12) return null;
-  const at = (start, end) => head.toString('latin1', start, end);
+  const at = (start: number, end: number): string => head.toString('latin1', start, end);
   if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return 'image/jpeg';
   if (at(0, 8) === '\x89PNG\r\n\x1a\n') return 'image/png';
   if (at(0, 4) === 'RIFF' && at(8, 12) === 'WEBP') return 'image/webp';
@@ -36,7 +56,9 @@ function typeOf(head) {
   if (at(0, 4) === '\x1aE\xdf\xa3') return 'video/webm';
   if (at(4, 8) === 'ftyp') {
     const brand = at(8, 12);
-    if (/^(hei|hev|mif1|msf1)/.test(brand)) throw new HttpError(415, 'HEIC photos cannot be shown in browsers. Save as JPG first.');
+    if (/^(hei|hev|mif1|msf1)/.test(brand)) {
+      throw new HttpError(415, 'HEIC photos cannot be shown in browsers. Save as JPG first.');
+    }
     if (brand.startsWith('avi')) return null;
     if (brand === 'M4A ' || brand === 'M4B ') return 'audio/mp4';
     return brand === 'qt  ' ? 'video/quicktime' : 'video/mp4';
@@ -44,7 +66,7 @@ function typeOf(head) {
   return null;
 }
 
-function headOf(name) {
+function headOf(name: string): Buffer {
   const fd = fs.openSync(name, 'r');
   try {
     const head = Buffer.alloc(12);
@@ -54,7 +76,7 @@ function headOf(name) {
   }
 }
 
-function mp4HasOnlyAudio(target) {
+function mp4HasOnlyAudio(target: string): boolean {
   const fd = fs.openSync(target, 'r');
   try {
     const fileSize = fs.fstatSync(fd).size;
@@ -99,23 +121,25 @@ function mp4HasOnlyAudio(target) {
   }
 }
 
-function detectMime(target) {
+function detectMime(target: string): string | null {
   const head = headOf(target);
   const mime = typeOf(head);
   if ((mime === 'video/mp4' || mime === 'video/quicktime') && mp4HasOnlyAudio(target)) return 'audio/mp4';
   return mime;
 }
 
-const uploads = new Map();
+const uploads = new Map<string, PendingUpload>();
 
-function drop(id) {
+function drop(id: string): void {
   uploads.delete(id);
   fs.rmSync(path.join(galleryDir(), id + '.part'), { force: true });
 }
 
-async function begin(size, details) {
+export async function begin(size: unknown, details: Record<string, unknown>): Promise<string> {
   if (!config.dataDir) throw new HttpError(503, 'The server has no DATA_DIR configured to store files.');
-  if (!Number.isSafeInteger(size) || size < 1) throw new HttpError(400, 'size must be the number of bytes');
+  if (typeof size !== 'number' || !Number.isSafeInteger(size) || size < 1) {
+    throw new HttpError(400, 'size must be the number of bytes');
+  }
   if (size > MAX_FILE) throw new HttpError(413, 'Files can be up to 500 MB');
   const fields = records.check('gallery', details);
   const dir = galleryDir();
@@ -132,7 +156,7 @@ async function begin(size, details) {
   return id;
 }
 
-async function receive(req, id, offset) {
+export async function receive(req: IncomingMessage, id: string, offset: number): Promise<RecordRow | null> {
   const u = uploads.get(id);
   if (!u) throw new HttpError(404, 'That upload has expired. Start again.');
   if (u.busy || offset !== u.done) throw new HttpError(409, 'That piece is out of order. Start again.');
@@ -140,7 +164,7 @@ async function receive(req, id, offset) {
   const part = path.join(galleryDir(), id + '.part');
   let got = 0;
   const guard = new Transform({
-    transform(chunk, _, next) {
+    transform(chunk: Buffer, _enc, next) {
       got += chunk.length;
       next(u.done + got > u.size ? new HttpError(413, 'The file is larger than it said') : null, chunk);
     },
@@ -148,8 +172,8 @@ async function receive(req, id, offset) {
   try {
     await pipeline(req, guard, fs.createWriteStream(part, { flags: 'r+', start: u.done }));
   } catch (err) {
-    if (err.status) drop(id);
-    throw err.status ? err : new HttpError(400, 'The upload was cut off');
+    if (isHttpError(err)) drop(id);
+    throw isHttpError(err) ? err : new HttpError(400, 'The upload was cut off');
   } finally {
     u.busy = false;
   }
@@ -168,42 +192,43 @@ async function receive(req, id, offset) {
   }
 }
 
-async function readJpeg(req, most) {
-  const chunks = [];
+async function readJpeg(req: IncomingMessage, most: number): Promise<Buffer> {
+  const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
-    size += chunk.length;
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buf.length;
     if (size > most) throw new HttpError(413, 'That preview is too large');
-    chunks.push(chunk);
+    chunks.push(buf);
   }
   const body = Buffer.concat(chunks);
   if (typeOf(body) !== 'image/jpeg') throw new HttpError(415, 'A preview must be a JPG');
   return body;
 }
 
-async function saveThumb(req, id) {
+export async function saveThumb(req: IncomingMessage, id: number | string): Promise<void> {
   await rowOf(id);
   const body = await readJpeg(req, MAX_THUMB);
   await fs.promises.writeFile(thumbPath(id), body, { mode: 0o600 });
   await db.query('UPDATE gallery SET has_thumb = true WHERE id = $1', [id]);
 }
 
-async function rowOf(id) {
-  const { rows } = await db.query('SELECT * FROM gallery WHERE id = $1', [id]);
+async function rowOf(id: number | string): Promise<GalleryRow> {
+  const { rows } = await db.query<GalleryRow>('SELECT * FROM gallery WHERE id = $1', [id]);
   if (!rows[0]) throw new HttpError(404, 'That file no longer exists');
   return rows[0];
 }
 
-async function send(req, res, id, small) {
+export async function send(req: IncomingMessage, res: ServerResponse, id: number | string, small?: boolean): Promise<void> {
   const row = await rowOf(id);
   const name = small && row.has_thumb ? thumbPath(id) : filePath(id);
-  let size;
+  let size: number;
   try {
     size = (await fs.promises.stat(name)).size;
   } catch {
     throw new HttpError(404, 'The file itself is missing from the server');
   }
-  const headers = {
+  const headers: OutgoingHttpHeaders = {
     'Content-Type': small && row.has_thumb ? 'image/jpeg' : row.mime,
     'Cache-Control': 'private, max-age=86400',
     'Accept-Ranges': 'bytes',
@@ -217,22 +242,26 @@ async function send(req, res, id, small) {
     if (range[1] && range[2]) end = Math.min(end, Number(range[2]));
     if (start > end) {
       res.writeHead(416, { 'Content-Range': `bytes */${size}` });
-      return res.end();
+      res.end();
+      return;
     }
     headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
   }
   res.writeHead(headers['Content-Range'] ? 206 : 200, { ...headers, 'Content-Length': end - start + 1 });
-  if (req.method === 'HEAD') return res.end();
-  await pipeline(fs.createReadStream(name, { start, end }), res).catch((err) => {
+  if (req.method === 'HEAD') {
+    res.end();
+    return;
+  }
+  await pipeline(fs.createReadStream(name, { start, end }), res).catch((err: NodeJS.ErrnoException) => {
     if (err.code !== 'ERR_STREAM_PREMATURE_CLOSE') throw err;
   });
 }
 
-async function setDeleted(id, deleted) {
+export async function setDeleted(id: number | string, deleted: boolean): Promise<GalleryRow> {
   return db.transaction(async (client) => {
-    const { rows } = await client.query(
+    const { rows } = await client.query<GalleryRow>(
       `UPDATE gallery SET deleted_at = ${deleted ? 'COALESCE(deleted_at, now())' : 'NULL'}, updated_at = now() WHERE id = $1 RETURNING *`,
-      [id]
+      [id],
     );
     if (!rows[0]) throw new HttpError(404, 'That file no longer exists');
     await records.logActivity(client, 'gallery', rows[0], deleted ? 'deleted, kept for 7 days' : 'brought back');
@@ -240,8 +269,11 @@ async function setDeleted(id, deleted) {
   });
 }
 
-async function emptyBin() {
-  const { rows } = await db.query('SELECT id FROM gallery WHERE deleted_at < now() - make_interval(days => $1)', [KEEP_DAYS]);
+export async function emptyBin(): Promise<void> {
+  const { rows } = await db.query<{ id: number }>(
+    'SELECT id FROM gallery WHERE deleted_at < now() - make_interval(days => $1)',
+    [KEEP_DAYS],
+  );
   for (const { id } of rows) {
     await records.remove('gallery', id);
     fs.rmSync(filePath(id), { force: true });
@@ -249,34 +281,50 @@ async function emptyBin() {
   }
 }
 
-const signature = (what, until) => crypto.createHmac('sha256', config.sessionSecret + '\0' + config.password).update(`media\0${what}\0${until}`).digest('base64url');
+const signature = (what: string, until: string | number): string =>
+  crypto
+    .createHmac('sha256', config.sessionSecret + '\0' + config.password)
+    .update(`media\0${what}\0${until}`)
+    .digest('base64url');
 
-function downloadLink(id, until = Date.now() + LINK_MS) {
+export function downloadLink(id: number | string, until: number = Date.now() + LINK_MS): string {
   return `${config.publicUrl}/media/${id}/${until}/${signature('get' + id, until)}`;
 }
 
-const isSigned = (what, id, until, given) => /^\d{1,15}$/.test(id || '') && /^\d{1,15}$/.test(until || '')
-  && auth.loginReady() && Number(until) > Date.now() && auth.safeEqual(given || '', signature(what + id, until));
+const isSigned = (what: string, id: string | undefined, until: string | undefined, given: string | undefined): boolean =>
+  /^\d{1,15}$/.test(id || '')
+  && /^\d{1,15}$/.test(until || '')
+  && auth.loginReady()
+  && Number(until) > Date.now()
+  && auth.safeEqual(given || '', signature(what + id, until as string));
 
-async function uploadLink(size, details) {
+export async function uploadLink(size: unknown, details: Record<string, unknown>): Promise<string> {
   return `${config.publicUrl}/media/upload/${await begin(size, details)}`;
 }
 
-async function publicRoute(req, res, url) {
+export async function publicRoute(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
   const [, , a, b, c, extra] = url.pathname.split('/');
-  if (a === 'upload' && req.method === 'PUT' && c === undefined) {
+  if (a === 'upload' && req.method === 'PUT' && c === undefined && b) {
     const row = await receive(req, b, Number(url.searchParams.get('offset') || 0));
-    return sendJson(res, row ? 201 : 200, row || { received: true });
+    sendJson(res, row ? 201 : 200, row || { received: true });
+    return;
   }
-  if (['GET', 'HEAD'].includes(req.method) && extra === undefined && isSigned('get', a, b, c)) return send(req, res, a);
+  if (['GET', 'HEAD'].includes(req.method || '') && extra === undefined && a && isSigned('get', a, b, c)) {
+    await send(req, res, a);
+    return;
+  }
   throw new HttpError(404, 'This link has expired');
 }
 
-async function preview(id) {
+export interface PreviewResult {
+  row: GalleryRow;
+  mime?: string;
+  data?: string;
+}
+
+export async function preview(id: number | string): Promise<PreviewResult> {
   const row = await rowOf(id);
   const name = row.has_thumb ? thumbPath(id) : filePath(id);
   if (!row.has_thumb && (!row.mime.startsWith('image/') || row.bytes > MAX_THUMB * 3)) return { row };
   return { row, mime: row.has_thumb ? 'image/jpeg' : row.mime, data: (await fs.promises.readFile(name)).toString('base64') };
 }
-
-module.exports = { galleryDir, filePath, thumbPath, begin, receive, saveThumb, send, setDeleted, emptyBin, downloadLink, uploadLink, publicRoute, preview };
