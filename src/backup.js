@@ -13,7 +13,8 @@ const KEEP_DAYS = 30;
 const LATE_AFTER = 36 * HOUR;
 
 const backupDir = () => path.join(config.dataDir, 'backups');
-const enabled = () => Boolean(config.dataDir && config.databaseUrl);
+const enabled = () => Boolean(config.secureCookies && config.dataDir && config.databaseUrl);
+let running = false;
 
 function list() {
   const dir = backupDir();
@@ -53,13 +54,14 @@ async function tick() {
 
 function start() {
   if (!enabled()) return;
+  running = true;
   fs.mkdirSync(backupDir(), { recursive: true, mode: 0o700 });
   tick();
   setInterval(tick, HOUR).unref();
 }
 
 function status() {
-  if (!enabled()) return 'off';
+  if (!running || !enabled()) return 'off';
   return newestAge() < LATE_AFTER ? 'ok' : 'late';
 }
 

@@ -71,6 +71,7 @@ test('health, brand settings, and strict auth boundaries', async () => {
   assert.equal(health.status, 200);
   assert.equal(health.data.ok, true);
   assert.equal(health.data.service, 'builders-control-room');
+  assert.equal(health.data.backups, 'off', 'backups must report off when the backup job is not running');
 
   const brandJson = await call('/brand.json', { auth: false });
   assert.equal(brandJson.status, 200);
