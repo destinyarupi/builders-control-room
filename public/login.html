@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in | Builder's Control Room</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/brand.css">
+<script src="/brand.js" defer></script>
+<script src="/login.js" defer></script>
+</head>
+<body class="login">
+<main>
+  <img id="brand-logo" src="/logo.svg" alt="Builder's Control Room" width="44" height="44">
+  <h1 id="brand-title">Builder's Control Room</h1>
+  <form id="login">
+    <input class="visually-hidden" type="text" name="username" value="dashboard" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+    <p id="error" class="error" role="alert"></p>
+    <button class="btn btn--primary" type="submit">Sign in</button>
+  </form>
+</main>
+</body>
+</html>

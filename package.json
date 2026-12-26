@@ -1,0 +1,19 @@
+{
+  "name": "builders-control-room",
+  "version": "1.0.0",
+  "description": "One dashboard for a person who builds things. Work, tools and reminders in one place, with an MCP server for AI apps.",
+  "main": "src/server.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "sample:load": "node scripts/sample-data.js load",
+    "sample:clear": "node scripts/sample-data.js clear"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

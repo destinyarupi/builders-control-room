@@ -1,0 +1,64 @@
+name: Tests and Docker install check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test-ci-password
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Create throwaway test database
+        run: docker exec "${{ job.services.postgres.id }}" createdb -U postgres test_bcr
+      - name: Run test suite
+        env:
+          TEST_DATABASE_URL: postgres://postgres:test-ci-password@localhost:5432/test_bcr
+        run: npm test
+
+  readme-docker-install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Follow README Docker Compose setup from zero
+        run: |
+          cp .env.example .env
+          PG_PW=$(openssl rand -hex 24)
+          DASH_PW=$(openssl rand -hex 16)
+          SESS_SEC=$(openssl rand -hex 32)
+          sed -i "s|^POSTGRES_PASSWORD=$|POSTGRES_PASSWORD=${PG_PW}|" .env
+          sed -i "s|^DASHBOARD_PASSWORD=$|DASHBOARD_PASSWORD=${DASH_PW}|" .env
+          sed -i "s|^SESSION_SECRET=$|SESSION_SECRET=${SESS_SEC}|" .env
+          docker compose up -d --build
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/health | grep -q '"ok":true'; then
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://localhost:3000/health | grep -q '"ok":true'
+          docker compose exec -T dashboard npm run sample:load
+          curl -fsS -c /tmp/cookies.txt -H 'Content-Type: application/json' \
+            -d "{\"password\":\"${DASH_PW}\"}" http://localhost:3000/api/login | grep -q '"ok":true'
+          curl -fsS -b /tmp/cookies.txt http://localhost:3000/api/leads | grep -q 'Northwind Studio'
+          curl -fsS -b /tmp/cookies.txt http://localhost:3000/api/tools | grep -q 'Cloud Host VPS'
+          docker compose exec -T dashboard npm run sample:clear
+          LEADS_AFTER=$(curl -fsS -b /tmp/cookies.txt http://localhost:3000/api/leads)
+          test "$LEADS_AFTER" = "[]"
+          docker compose down -v

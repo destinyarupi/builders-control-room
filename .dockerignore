@@ -1,0 +1,10 @@
+node_modules/
+.git/
+.env
+data/
+docs/
+n8n/
+test/
+*.dump
+README.md
+LICENSE

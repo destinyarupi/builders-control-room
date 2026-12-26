@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Builder's Control Room</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/brand.css">
+<script src="/charts.js" defer></script>
+<script src="/app.js" defer></script>
+</head>
+<body class="app glass">
+<a class="skip" href="#view">Skip to content</a>
+<header class="side">
+  <a class="brand" href="#overview"><img id="brand-logo" src="/logo.svg" alt="" width="28" height="28"><span id="brand-name">Control Room</span></a>
+  <nav aria-label="Sections">
+    <a href="#overview">Overview</a>
+    <span class="side__group">Work</span>
+    <a href="#leads">Leads</a>
+    <a href="#outreach">Outreach</a>
+    <a href="#posts">Posts</a>
+    <a href="#gallery">Gallery</a>
+    <span class="side__group">Build</span>
+    <a href="#tools">Tools</a>
+    <a href="#builds">Build log</a>
+    <span class="side__group">Personal</span>
+    <a href="#tasks">Tasks</a>
+    <a href="#jobs">Jobs</a>
+    <a href="#subscriptions">Subscriptions</a>
+  </nav>
+  <a class="side__me" id="me" href="#settings"><span class="me"></span><span class="side__name"></span><svg class="side__more" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></a>
+</header>
+<main id="view" tabindex="-1"></main>
+<dialog id="editor" aria-labelledby="editor-title"></dialog>
+<div id="toast" role="status"></div>
+</body>
+</html>

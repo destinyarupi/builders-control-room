@@ -1,0 +1,17 @@
+{
+  "name": "Builder's Control Room",
+  "ownerName": "Builder",
+  "logo": "/logo.svg",
+  "accentColor": "#3e6ae1",
+  "currency": {
+    "code": "USD",
+    "symbol": "$",
+    "locale": "en-US"
+  },
+  "timezone": "UTC",
+  "oauthCallbacks": {
+    "https://claude.ai/api/mcp/auth_callback": "Claude",
+    "https://claude.com/api/mcp/auth_callback": "Claude",
+    "https://antigravity.google/oauth-callback": "Antigravity"
+  }
+}
