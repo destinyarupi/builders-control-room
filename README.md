@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/banner-dark.png">
-    <img src="docs/screenshots/banner-light.png" alt="Builder's Control Room: one plain Node and Postgres dashboard for your work, tools, expiring keys, and MCP AI apps" width="100%">
+    <img src="docs/screenshots/banner-light.png" alt="Builder's Control Room: one TypeScript, Node, and Postgres dashboard for your work, tools, expiring keys, and MCP AI apps" width="100%">
   </picture>
 </p>
 
@@ -156,7 +156,7 @@ docker compose exec dashboard npm run sample:clear
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/diagram-dark.svg">
-    <img src="docs/diagram-light.svg" alt="Architecture diagram: Your browser connects with a cookie and MCP AI apps connect with OAuth 2.1 to Builder's Control Room (plain Node.js), which stores data in Postgres 17 and forwards optional outside service calls through your own n8n webhook" width="100%">
+    <img src="docs/diagram-light.svg" alt="Architecture diagram: Your browser connects with a cookie and MCP AI apps connect with OAuth 2.1 to Builder's Control Room (TypeScript &amp; Node.js), which stores data in Postgres 17 and forwards optional outside service calls through your own n8n webhook" width="100%">
   </picture>
 </p>
 
